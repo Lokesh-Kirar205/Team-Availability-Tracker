@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Team Availability Tracker</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 860px;
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.4);
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      font-size: 1.65rem;
+    }
+
+    .subtitle {
+      color: #9ca3af;
+      font-size: 0.92rem;
+      margin-top: 4px;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .stat-card {
+      background: #1f2937;
+      border-radius: 12px;
+      padding: 14px 16px;
+      border: 1px solid #374151;
+    }
+
+    .stat-card span {
+      display: block;
+      font-size: 0.82rem;
+      color: #9ca3af;
+    }
+
+    .stat-card strong {
+      font-size: 1.45rem;
+      margin-top: 4px;
+      display: block;
+    }
+
+    .add-form {
+      display: grid;
+      grid-template-columns: 1.2fr 1.1fr 1fr auto;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    input, select, button {
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 0.92rem;
+      border: 1px solid #374151;
+    }
+
+    input, select {
+      background: #1f2937;
+      color: #f9fafb;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      border: none;
+    }
+
+    .btn-primary {
+      background: #4f46e5;
+      color: #fff;
+    }
+
+    .btn-ghost {
+      background: #1f2937;
+      color: #e5e7eb;
+      border: 1px solid #374151;
+      padding: 7px 11px;
+      font-size: 0.82rem;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 7px 11px;
+      font-size: 0.82rem;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-btn.active {
+      background: #4f46e5;
+      color: #fff;
+      border-color: #4f46e5;
+    }
+
+    .member-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .member-card {
+      background: #1f2937;
+      border: 1px solid #374151;
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .member-info h3 {
+      font-size: 1.05rem;
+    }
+
+    .member-info p {
+      color: #9ca3af;
+      font-size: 0.86rem;
+      margin-top: 2px;
+    }
+
+    .member-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .status-Available {
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+    }
+
+    .status-In\ a\ Meeting {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+    }
+
+    .status-Out\ of\ Office {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+    }
+
+    .empty {
+      text-align: center;
+      color: #9ca3af;
+      padding: 28px;
+      background: #1f2937;
+      border-radius: 12px;
+    }
+
+    @media (max-width: 700px) {
+      .add-form {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>Team Availability Tracker</h1>
+        <p class="subtitle">Track live member status, roles, and shift notes with local persistence.</p>
+      </div>
+      <button class="btn-ghost" id="resetDemoBtn">Reset Demo Data</button>
+    </header>
+
+    <section class="summary">
+      <div class="stat-card">
+        <span>Total Members</span>
+        <strong id="totalCount">0</strong>
+      </div>
+      <div class="stat-card">
+        <span>Available</span>
+        <strong id="availableCount">0</strong>
+      </div>
+      <div class="stat-card">
+        <span>In a Meeting</span>
+        <strong id="meetingCount">0</strong>
+      </div>
+      <div class="stat-card">
+        <span>Out of Office</span>
+        <strong id="oooCount">0</strong>
+      </div>
+    </section>
+
+    <form class="add-form" id="addMemberForm">
+      <input type="text" id="nameInput" placeholder="Member name" required />
+      <input type="text" id="roleInput" placeholder="Role (e.g. Frontend Dev)" required />
+      <select id="statusInput">
+        <option value="Available">Available</option>
+        <option value="In a Meeting">In a Meeting</option>
+        <option value="Out of Office">Out of Office</option>
+      </select>
+      <button type="submit" class="btn-primary">Add Member</button>
+    </form>
+
+    <div class="toolbar">
+      <div class="filters" id="filterBar">
+        <button type="button" class="btn-ghost filter-btn active" data-filter="All">All</button>
+        <button type="button" class="btn-ghost filter-btn" data-filter="Available">Available</button>
+        <button type="button" class="btn-ghost filter-btn" data-filter="In a Meeting">In a Meeting</button>
+        <button type="button" class="btn-ghost filter-btn" data-filter="Out of Office">Out of Office</button>
+      </div>
+      <input type="search" id="searchInput" placeholder="Search by name or role..." />
+    </div>
+
+    <main class="member-list" id="memberList"></main>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "team_availability_tracker_v1";
+
+    const defaultMembers = [
+      { id: 1, name: "Aarav Sharma", role: "Frontend Engineer", status: "Available", note: "Working on UI polish" },
+      { id: 2, name: "Priya Nair", role: "Backend Engineer", status: "In a Meeting", note: "API sync until 4:00 PM" },
+      { id: 3, name: "Rohan Verma", role: "QA Lead", status: "Out of Office", note: "Back tomorrow morning" }
+    ];
+
+    let members = loadMembers();
+    let activeFilter = "All";
+    let searchQuery = "";
+
+    const memberList = document.getElementById("memberList");
+    const addMemberForm = document.getElementById("addMemberForm");
+    const nameInput = document.getElementById("nameInput");
+    const roleInput = document.getElementById("roleInput");
+    const statusInput = document.getElementById("statusInput");
+    const searchInput = document.getElementById("searchInput");
+    const filterBar = document.getElementById("filterBar");
+    const resetDemoBtn = document.getElementById("resetDemoBtn");
+
+    function loadMembers() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [...defaultMembers];
+      } catch {
+        return [...defaultMembers];
+      }
+    }
+
+    function saveMembers() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
+    function updateStats() {
+      document.getElementById("totalCount").textContent = members.length;
+      document.getElementById("availableCount").textContent = members.filter(m => m.status === "Available").length;
+      document.getElementById("meetingCount").textContent = members.filter(m => m.status === "In a Meeting").length;
+      document.getElementById("oooCount").textContent = members.filter(m => m.status === "Out of Office").length;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function render() {
+      updateStats();
+
+      const filtered = members.filter((m) => {
+        const matchesFilter = activeFilter === "All" || m.status === activeFilter;
+        const q = searchQuery.trim().toLowerCase();
+        const matchesSearch =
+          !q ||
+          m.name.toLowerCase().includes(q) ||
+          m.role.toLowerCase().includes(q);
+        return matchesFilter && matchesSearch;
+      });
+
+      if (filtered.length === 0) {
+        memberList.innerHTML = '<div class="empty">No matching team members found.</div>';
+        return;
+      }
+
+      memberList.innerHTML = filtered.map((m) => `
+        <article class="member-card" data-id="${m.id}">
+          <div class="member-info">
+            <h3>${escapeHtml(m.name)}</h3>
+            <p>${escapeHtml(m.role)}${m.note ? " • " + escapeHtml(m.note) : ""}</p>
+          </div>
+          <div class="member-controls">
+            <span class="status-pill status-${m.status.replace(/\s+/g, "\\ ")}">${m.status}</span>
+            <select class="status-select" aria-label="Change status for ${escapeHtml(m.name)}">
+              <option value="Available" ${m.status === "Available" ? "selected" : ""}>Available</option>
+              <option value="In a Meeting" ${m.status === "In a Meeting" ? "selected" : ""}>In a Meeting</option>
+              <option value="Out of Office" ${m.status === "Out of Office" ? "selected" : ""}>Out of Office</option>
+            </select>
+            <button type="button" class="btn-danger remove-btn">Remove</button>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    addMemberForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = nameInput.value.trim();
+      const role = roleInput.value.trim();
+      const status = statusInput.value;
+      if (!name || !role) return;
+
+      members.unshift({
+        id: Date.now(),
+        name,
+        role,
+        status,
+        note: "Updated just now"
+      });
+
+      saveMembers();
+      render();
+      addMemberForm.reset();
+    });
+
+    memberList.addEventListener("change", (e) => {
+      if (!e.target.classList.contains("status-select")) return;
+      const card = e.target.closest(".member-card");
+      const id = Number(card.dataset.id);
+      const member = members.find((m) => m.id === id);
+      if (member) {
+        member.status = e.target.value;
+        member.note = "Status updated";
+        saveMembers();
+        render();
+      }
+    });
+
+    memberList.addEventListener("click", (e) => {
+      if (!e.target.classList.contains("remove-btn")) return;
+      const card = e.target.closest(".member-card");
+      const id = Number(card.dataset.id);
+      members = members.filter((m) => m.id !== id);
+      saveMembers();
+      render();
+    });
+
+    filterBar.addEventListener("click", (e) => {
+      if (!e.target.classList.contains("filter-btn")) return;
+      activeFilter = e.target.dataset.filter;
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn === e.target);
+      });
+      render();
+    });
+
+    searchInput.addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      render();
+    });
+
+    resetDemoBtn.addEventListener("click", () => {
+      members = [...defaultMembers];
+      saveMembers();
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
